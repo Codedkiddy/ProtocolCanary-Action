@@ -178,6 +178,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # #825: a handful of gh API calls (label lookup/creation, issue list,
+    # comment, create/close). Five minutes bounds a stalled API call.
+    timeout-minutes: 5
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
