@@ -178,11 +178,11 @@ jobs:
     # trusted main branch may use the issue-writing token.
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     # #825: a handful of gh API calls (label lookup/creation, issue list,
     # comment, create/close). Five minutes bounds a stalled API call.
     timeout-minutes: 5
+    permissions:
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -200,7 +200,9 @@ jobs:
 
           # This job intentionally has no checkout. Always give gh the target
           # repository explicitly instead of relying on local git metadata.
-          labels=$(gh label list --repo "$GITHUB_REPOSITORY" --json name --jq '.[].name')
+          # #827: gh returns only 30 labels by default; ask for enough that the
+          # tracking label is always found. The retry below uses the same limit.
+          labels=$(gh label list --repo "$GITHUB_REPOSITORY" --limit 200 --json name --jq '.[].name')
           if ! grep -Fxq -- "$label" <<< "$labels"; then
             # Create the documented label on first use with this job's
             # existing issues:write permission. A second read handles a
@@ -209,7 +211,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --color d73a4a \
               --description "Single open tracking issue for scheduled weekly live failures"; then
-              labels=$(gh label list --repo "$GITHUB_REPOSITORY" --json name --jq '.[].name')
+              labels=$(gh label list --repo "$GITHUB_REPOSITORY" --limit 200 --json name --jq '.[].name')
               grep -Fxq -- "$label" <<< "$labels"
             fi
           fi
