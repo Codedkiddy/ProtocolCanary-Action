@@ -29,12 +29,20 @@ function engineRow(version: string): string[] {
 }
 
 describe("docs/compat-matrix.md agrees with docs/compat-expectations.json (#834)", () => {
-  it("has a v0.3.0 engine row that does not claim untested support", () => {
+  it("has a v0.3.0 engine row backed by a recorded run and no untested claims", () => {
     const [, protocols, minimumAction, notes] = engineRow("v0.3.0");
-    expect(protocols).toBe("**not tested**");
-    expect(minimumAction).toBe("**not tested**");
-    expect(notes).toContain("no entry");
+    expect(protocols).toBe("28");
+    expect(minimumAction).toBe("v1");
+    expect(notes).toMatch(/https:\/\/github\.com\/StellarCanary\/ProtocolCanary-Action\/actions\/runs\/\d+/);
+    expect(notes).toContain("Protocol 30, RPC and Soroban for `v0.3.0` are **not tested**");
+    // A supported cell needs no expectation; an expectation for v0.3.0 would
+    // contradict the row.
     expect(expectations.some((entry) => entry.engineRef === "v0.3.0")).toBe(false);
+  });
+
+  it("lists v0.3.0 in the scheduled matrix defaults the row cites", async () => {
+    const inputs = (await import("../../scripts/compat-matrix-inputs.mjs")) as { DEFAULT_ENGINE_REFS: readonly string[] };
+    expect(inputs.DEFAULT_ENGINE_REFS).toContain("v0.3.0");
   });
 
   it.each(expectations.map((entry) => [`${entry.engineRef}/${entry.packRef}`, entry] as const))(
