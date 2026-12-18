@@ -126,7 +126,7 @@ describe("release smoke-test engine version (#830)", () => {
 
   it("matches the engine version consumers get by default from action.yml", () => {
     const action = fs.readFileSync(path.join(REPO_ROOT, "action.yml"), "utf8");
-    const defaultVersion = /^  version:\n(?:    .*\n)*?    default: "?([0-9.]+)"?$/m.exec(action)?.[1];
+    const defaultVersion = /^  version:\r?\n(?:    .*\r?\n)*?    default: "?([0-9.]+)"?\r?$/m.exec(action)?.[1];
     expect(defaultVersion, "action.yml has no version default").toBeDefined();
     expect(versions[0]).toBe(defaultVersion);
   });

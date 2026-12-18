@@ -40,7 +40,7 @@ describe("explicit job timeouts (#825)", () => {
 
   it("keeps the reusable canary job above the Action's own default check timeout", () => {
     const action = fs.readFileSync(path.join(WORKFLOWS, "..", "..", "action.yml"), "utf8");
-    const actionDefault = Number(/^  timeout-minutes:\n(?:    .*\n|\n)*?    default: "(\d+)"$/m.exec(action)?.[1]);
+    const actionDefault = Number(/^  timeout-minutes:\r?\n(?:    .*\r?\n|\r?\n)*?    default: "(\d+)"\r?$/m.exec(action)?.[1]);
     expect(actionDefault).toBe(15);
     expect(EXPECTED["reusable-canary-check.yml"]!.canary).toBeGreaterThan(2 * actionDefault);
   });
