@@ -7,6 +7,7 @@ import { parse, parseAllDocuments } from "yaml";
 
 import { getInputs } from "../../src/inputs";
 import { run } from "../../src/main";
+import { describeExitCode } from "../../src/output";
 import type { ResolvedVersion } from "../../src/version";
 import type * as artifactModule from "../../src/artifact";
 import type * as canaryModule from "../../src/canary";
@@ -517,6 +518,39 @@ describe("example workflows only pass declared inputs (#412)", () => {
           }
         }
       }
+    }
+  });
+});
+
+describe("docs/contracts.md exit-code table and test references stay in sync (#804)", () => {
+  it("documents exit codes 0-6 matching describeExitCode and references existing test files", () => {
+    const contractsPath = path.join(REPO_ROOT, "docs", "contracts.md");
+    const contracts = fs.readFileSync(contractsPath, "utf8");
+
+    expect(contracts).not.toContain("tests/unit/exit-codes.test.ts");
+
+    const sectionStart = contracts.indexOf("## Engine exit codes");
+    const sectionEnd = contracts.indexOf("## Execution receipt fields");
+    expect(sectionStart).toBeGreaterThan(-1);
+    expect(sectionEnd).toBeGreaterThan(sectionStart);
+    const exitSection = contracts.slice(sectionStart, sectionEnd);
+
+    for (let code = 0; code <= 6; code += 1) {
+      const info = describeExitCode(code);
+      const rowPattern = new RegExp(`^\\|\\s*\`${code}\`\\s*\\|\\s*\`${info.category}\`\\s*\\|`, "m");
+      expect(
+        exitSection,
+        `docs/contracts.md must document exit code ${code} with category "${info.category}"`,
+      ).toMatch(rowPattern);
+    }
+
+    const referencedTests = [...contracts.matchAll(/`(tests\/[^`]+\.test\.ts)`/g)].map((m) => m[1] ?? "");
+    expect(referencedTests.length).toBeGreaterThan(0);
+    for (const relPath of referencedTests) {
+      expect(
+        fs.existsSync(path.join(REPO_ROOT, relPath)),
+        `docs/contracts.md references "${relPath}" which does not exist`,
+      ).toBe(true);
     }
   });
 });
