@@ -520,3 +520,42 @@ describe("example workflows only pass declared inputs (#412)", () => {
     }
   });
 });
+
+/**
+ * #833: docs/contracts.md summarises the input and output inventory. It must
+ * name exactly what action.yml declares and must not carry a point-in-time
+ * "checked against main at <sha>" stamp that silently goes stale.
+ */
+describe("docs/contracts.md input and output summary matches action.yml (#833)", () => {
+  const contracts = fs.readFileSync(path.join(REPO_ROOT, "docs", "contracts.md"), "utf8");
+
+  function bulletNames(label: "Inputs" | "Outputs"): string[] {
+    const match = new RegExp(`^- ${label}: ([\\s\\S]*?)\\.\\n(?:- |$)`, "m").exec(contracts);
+    expect(match, `docs/contracts.md has no "- ${label}:" bullet`).not.toBeNull();
+    return [...match![1]!.matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+  }
+
+  it("lists every declared input exactly once and nothing else", () => {
+    const documented = bulletNames("Inputs");
+    expect(new Set(documented).size, "docs/contracts.md lists an input twice").toBe(documented.length);
+    expect([...documented].sort()).toEqual([...declaredInputs()].sort());
+  });
+
+  it("lists every declared output exactly once and nothing else", () => {
+    const documented = bulletNames("Outputs");
+    expect(new Set(documented).size, "docs/contracts.md lists an output twice").toBe(documented.length);
+    expect([...documented].sort()).toEqual([...declaredOutputs()].sort());
+  });
+
+  it("only names declared inputs as the incomplete-contract inputs", () => {
+    const incomplete = /^- (`[^\n]+`) are\n?\s*the inputs whose contract work is incomplete/m.exec(contracts);
+    expect(incomplete, "docs/contracts.md no longer names the incomplete-contract inputs").not.toBeNull();
+    for (const [, name] of incomplete![1]!.matchAll(/`([^`]+)`/g)) {
+      expect(declaredInputs(), `docs/contracts.md calls "${name}" incomplete but action.yml does not declare it`).toContain(name);
+    }
+  });
+
+  it("does not pin the summary to a stale commit stamp", () => {
+    expect(contracts).not.toMatch(/Checked against `main` at `[0-9a-f]{7,40}`/);
+  });
+});
