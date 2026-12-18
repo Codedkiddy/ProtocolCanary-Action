@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 import { BUILD_OPTIONS } from "./build-options.mjs";
+import { isDirectExecution } from "./is-direct-execution.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
@@ -56,7 +57,6 @@ export function readSizeBudget(guardPath = DEFAULT_GUARD_PATH) {
   return budgetBytes;
 }
 
-/**
 /** Normalises a path to the forward-slash, cwd-relative form esbuild uses as metafile keys. */
 function metafileKey(relativePath) {
   return relativePath.split(path.sep).join("/").replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
@@ -121,6 +121,7 @@ export function validateBuildMetafile(metafile, buildOptions, cwd = REPO_ROOT) {
   return { outfile, entryPoint, outputs: keys };
 }
 
+/**
  * Runs the build and enforces the bundle-size budget. Importable by tests and
  * other scripts; importing this module never runs a build by itself.
  */
@@ -129,8 +130,8 @@ export async function runBuild({
   guardPath = DEFAULT_GUARD_PATH,
   cwd = REPO_ROOT,
   log = console,
-} = {}) {
   esbuild = build,
+} = {}) {
   const budgetBytes = readSizeBudget(guardPath);
   const result = await esbuild({ ...buildOptions, absWorkingDir: cwd, metafile: true });
   validateBuildMetafile(result?.metafile, buildOptions, cwd);
@@ -155,11 +156,7 @@ export async function runBuild({
   return { bundlePath, bundleBytes, budgetBytes };
 }
 
-const isDirectExecution =
-  process.argv[1] !== undefined &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isDirectExecution) {
+if (isDirectExecution(import.meta.url)) {
   runBuild().catch((error) => {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

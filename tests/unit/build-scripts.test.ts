@@ -22,6 +22,7 @@ function makeProject(options: { guard?: unknown; guardText?: string; guardMissin
   fs.writeFileSync(path.join(dir, "src", "main.ts"), "export const answer = 42;\nconsole.log(answer);\n");
   fs.copyFileSync(SCRIPT, path.join(dir, "scripts", "build.mjs"));
   fs.copyFileSync(path.join(REPO_ROOT, "scripts", "build-options.mjs"), path.join(dir, "scripts", "build-options.mjs"));
+  fs.copyFileSync(path.join(REPO_ROOT, "scripts", "is-direct-execution.mjs"), path.join(dir, "scripts", "is-direct-execution.mjs"));
   if (!options.guardMissing) {
     const guardPath = path.join(dir, "tests", "fixtures", "bundle-guard.json");
     const text = options.guardText ?? JSON.stringify(options.guard ?? { sizeBudgetBytes: 10_000_000 });

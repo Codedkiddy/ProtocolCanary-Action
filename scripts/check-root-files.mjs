@@ -2,7 +2,8 @@
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { isDirectExecution } from "./is-direct-execution.mjs";
 
 /**
  * Parses an allow-list text file contents into a Set of allowed file names.
@@ -90,7 +91,6 @@ export function findStaleAllowlistEntries(rootFiles, allowed) {
 }
 
 /**
-/**
  * Thrown when `git ls-files -z` cannot be run or exits unsuccessfully (#809).
  */
 export class TrackedFilesError extends Error {
@@ -126,18 +126,19 @@ function describeGitFailure(err) {
   return detail;
 }
 
+/**
  * Queries git for all tracked files in the repository.
  * Uses `git ls-files -z` to safely handle file names with unusual characters.
  *
  * @param {string} [repoRoot]
- * @returns {string[]}
  * @param {typeof execFileSync} [exec] child-process runner; injectable for tests
- */
+ * @returns {string[]}
  * @throws {TrackedFilesError} when git is missing or `git ls-files -z` fails
+ */
 export function getTrackedFiles(repoRoot, exec = execFileSync) {
   const cwd = repoRoot ?? process.cwd();
-  try {
   let output;
+  try {
     output = exec("git", ["ls-files", "-z"], {
       cwd,
       encoding: "utf8",
@@ -146,8 +147,8 @@ export function getTrackedFiles(repoRoot, exec = execFileSync) {
   } catch (err) {
     throw new TrackedFilesError(`Failed to list tracked files with \`git ls-files -z\` in ${cwd}: ${describeGitFailure(err)}`);
   }
-}
   return String(output).split("\0").filter((f) => f.length > 0);
+}
 
 /**
  * Main entry point for the CLI guard.
@@ -204,12 +205,8 @@ export function runRootGuard(repoRoot, allowlistPath) {
   return 0;
 }
 
-// CLI execution check
-const isDirectExecution =
-  process.argv[1] !== undefined &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
-
-if (isDirectExecution) {
+// CLI execution check (#810: symlink-safe)
+if (isDirectExecution(import.meta.url)) {
   const exitCode = runRootGuard();
   if (exitCode !== 0) {
     process.exit(exitCode);
