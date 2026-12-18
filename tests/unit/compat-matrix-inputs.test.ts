@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import {
   buildMatrix,
   DEFAULT_ENGINE_REFS,
@@ -96,5 +99,25 @@ describe("compatibility matrix inputs", () => {
   it("rejects a matrix exceeding the GitHub Actions cell limit", () => {
     const refs = Array.from({ length: MAX_MATRIX_CELLS + 1 }, (_, index) => `ref-${index}`);
     expect(() => buildMatrix(refs, ["main"])).toThrow("limit is 256");
+  });
+
+  it("keeps compat-matrix.yml workflow_dispatch engine-refs default aligned with DEFAULT_ENGINE_REFS (#805)", () => {
+    const workflowPath = path.resolve(__dirname, "../../.github/workflows/compat-matrix.yml");
+    const workflow = parse(readFileSync(workflowPath, "utf8")) as {
+      on?: {
+        workflow_dispatch?: {
+          inputs?: {
+            "engine-refs"?: { default?: string };
+            "pack-refs"?: { default?: string };
+          };
+        };
+      };
+    };
+    expect(workflow.on?.workflow_dispatch?.inputs?.["engine-refs"]?.default).toBe(
+      DEFAULT_ENGINE_REFS.join(","),
+    );
+    expect(workflow.on?.workflow_dispatch?.inputs?.["pack-refs"]?.default).toBe(
+      DEFAULT_PACK_REFS.join(","),
+    );
   });
 });
