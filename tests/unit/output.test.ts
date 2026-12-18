@@ -642,6 +642,27 @@ describe("describeExitCode", () => {
     expect(describeExitCode(-1).category).toBe("unknown");
   });
 });
+describe("parseReport top-level shape (#878)", () => {
+  it("rejects a top-level JSON array as a report object error", () => {
+    expect(() => parseReport("[]")).toThrow(/report object/i);
+    expect(() => parseReport("[]")).toThrow(/not an array|array/i);
+  });
+
+  it("still rejects a top-level JSON array of objects explicitly", () => {
+    const error = (() => {
+      try {
+        parseReport('[{"schemaVersion":1}]');
+      } catch (e) {
+        return e;
+      }
+      return undefined;
+    })();
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/report object/i);
+    expect((error as Error).message).not.toMatch(/schemaVersion/);
+  });
+});
+
 describe("parseReport hostile and optional shapes (#894)", () => {
   it("rejects a top-level JSON array", () => {
     expect(() => parseReport("[]")).toThrow(InvalidReportError);

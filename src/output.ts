@@ -446,6 +446,9 @@ export function parseReport(stdout: string): CanaryReport {
     );
   }
 
+  if (Array.isArray(parsed)) {
+    throw new InvalidReportError("Canary's JSON output must be a report object, not an array.");
+  }
   if (typeof parsed !== "object" || parsed === null) {
     throw new InvalidReportError("Canary's JSON output is not a report object.");
   }
