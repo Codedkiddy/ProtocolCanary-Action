@@ -62,7 +62,6 @@ jobs:
       TARGET_PROTOCOL: ${{ matrix.protocol }}
       NETWORK_NAME: ${{ matrix.network }}
       NETWORK_RPC_URL: ${{ matrix.rpc-url }}
-      NETWORK_PASSPHRASE: ${{ matrix.passphrase }}
     steps:
       - name: Checkout this Action
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -112,6 +111,9 @@ jobs:
           fixtures-dir: ${{ matrix.fixtures_dir }}
           network: ${{ matrix.network }}
           rpc-url: ${{ matrix.rpc-url }}
+          # #826: pass the selected leg's passphrase explicitly instead of via
+          # an ambient NETWORK_PASSPHRASE variable, which no step consumed.
+          network-passphrase: ${{ matrix.passphrase }}
 
       - name: Record the network configuration
         if: always()
