@@ -43,7 +43,7 @@ Each cell receives one classification:
 
 A deterministic fixture parse error such as `unsupported arg kind "i128"` or `unsupported XDR type name "LedgerEntry"` is not classified as infrastructure. The classifier recognizes it only when the raw stderr, nonzero CLI exit code, and missing usable report agree. The artifact retains the report file, stderr, exit code, build stdout and build stderr. The collector rechecks that the reported failure kind matches those raw files. Other missing or malformed report evidence remains infrastructure because compatibility cannot be determined from it.
 
-The expectation registry is `docs/compat-expectations.json`. Entries require observed refs, status, diagnostic signature, run URL, date and reason. Its two current entries cover only the observed `LedgerEntry` parser rejection for `v0.1.1`/`main` and `v0.2.0`/`main`, backed by run [41452363927](https://github.com/StellarCanary/ProtocolCanary-Action/actions/runs/41452363927). Do not add an expectation merely to make a run green.
+The expectation registry is `docs/compat-expectations.json`. Entries require observed refs, expected failure status (`fail`, `error`, `execution-failed`, or `warning`), diagnostic signature, run URL, date, and reason. Its two current entries cover only the observed `ScVal` parser rejection for `v0.1.1`/`main` (run [46423749219](https://github.com/StellarCanary/ProtocolCanary-Action/actions/runs/46423749219)) and the observed `LedgerEntry` parser rejection for `v0.2.0`/`main` (run [41452363927](https://github.com/StellarCanary/ProtocolCanary-Action/actions/runs/41452363927)). `v0.3.0` passed both `protocol-28` and `main` in run [49362089749](https://github.com/StellarCanary/ProtocolCanary-Action/actions/runs/49362089749), so no failure expectation entry is recorded for `v0.3.0`. Do not add an expectation merely to make a run green.
 
 ## Failure and collection behavior
 
@@ -74,8 +74,9 @@ record.
 
 | Engine version | Supported protocols | Minimum Action version | Notes |
 |---|---|---|---|
-| `v0.1.1` | 28 | v1 | Protocol 28 offline XDR only. Rejects `LedgerEntry` and `i128` fixtures absent from the `protocol-28` tag. See [verified compatibility limits](#verified-compatibility-limits). |
+| `v0.1.1` | 28 | v1 | Protocol 28 offline XDR only. Rejects `ScVal`, `LedgerEntry`, and `i128` fixtures absent from the `protocol-28` tag. See [verified compatibility limits](#verified-compatibility-limits). |
 | `v0.2.0` | 28 | v1 | Protocol 28 offline XDR only. Same `LedgerEntry` / `i128` limits as `v0.1.1`. Adds optional `source` field to results and a result cache. `--allow-empty` required for no-fixture invocations. |
+| `v0.3.0` | 28 | v1 | Protocol 28 offline XDR only. In run [49362089749](https://github.com/StellarCanary/ProtocolCanary-Action/actions/runs/49362089749) (2026-12-14, `conclusion=success`, `executionMode: "offline-xdr"`), `v0.3.0` passed against `protocol-28` (commit `75ec2c293a44f09d9c8c1f76722a24a2334ac20a`, `supported`, 3/3 passed) and against `main` (commit `734eb11a279e204c327b6e1094e0fcf6bf9ddc76`, `supported`, 192/192 passed). RPC, Soroban, live networks, and other protocol targets are **not tested** by this matrix and are not implied by those offline XDR passes. |
 | `main` (HEAD) | 28, 29 | v1 | Adds `LedgerEntry` and `i128` support; tested against Fixtures `main`. Live protocol 29 tested separately via `weekly-live.yml`. Not a release; use a pinned commit sha. |
 
 ### CLI flag changes between engine releases
